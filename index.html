@@ -32,8 +32,8 @@ input:focus,textarea:focus{border-color:var(--brand)}
 <style>
 .top{background:var(--brand);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 18px 70px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .top small{opacity:.9;font-size:14px;text-transform:capitalize}
-.top h1{font-size:32px;font-weight:800;margin-top:2px}
-.inst{background:#fff;color:var(--brand);font-weight:800;font-size:14px;padding:8px 14px;border-radius:99px;min-height:40px;box-shadow:0 6px 14px -6px rgba(0,0,0,.35)}
+.top h1{font-size:clamp(24px,7.5vw,32px);white-space:nowrap;font-weight:800;margin-top:2px}
+.inst{white-space:nowrap;background:#fff;color:var(--brand);font-weight:800;font-size:14px;padding:8px 14px;border-radius:99px;min-height:40px;box-shadow:0 6px 14px -6px rgba(0,0,0,.35)}
 #instBar{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--dark);color:#fff;border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 30px -10px rgba(0,0,0,.6);max-width:620px;margin:0 auto;animation:up .3s ease-out}
 #instBar[hidden],#instBtn[hidden]{display:none}
 #instBar img{width:48px;height:48px;border-radius:12px;flex:none}
