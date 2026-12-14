@@ -34,6 +34,15 @@ input:focus,textarea:focus{border-color:var(--brand)}
 .top small{opacity:.9;font-size:14px;text-transform:capitalize}
 .top h1{font-size:32px;font-weight:800;margin-top:2px}
 .inst{background:#fff;color:var(--brand);font-weight:800;font-size:14px;padding:8px 14px;border-radius:99px;min-height:40px;box-shadow:0 6px 14px -6px rgba(0,0,0,.35)}
+#instBar{position:fixed;left:10px;right:10px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:30;background:var(--dark);color:#fff;border-radius:18px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 30px -10px rgba(0,0,0,.6);max-width:620px;margin:0 auto;animation:up .3s ease-out}
+#instBar[hidden],#instBtn[hidden]{display:none}
+#instBar img{width:48px;height:48px;border-radius:12px;flex:none}
+#instBar div{flex:1;line-height:1.25}#instBar b{display:block;font-size:16px}#instBar small{opacity:.75;font-size:13px}
+#instBar .btn{padding:10px 16px;min-height:44px}
+#instBar .x{width:36px;height:36px;color:#fff;opacity:.7;font-size:18px;flex:none}
+.bigstep{display:flex;gap:14px;align-items:center;background:var(--card);border-radius:16px;padding:14px}
+.bigstep .n{width:44px;height:44px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;font-size:20px;display:grid;place-items:center;flex:none}
+.bigstep .k{display:inline-grid;place-items:center;min-width:34px;height:34px;padding:0 8px;border-radius:10px;background:var(--soft);font-weight:800;font-size:20px;vertical-align:middle;margin:0 2px}
 .steps{counter-reset:s;display:grid;gap:10px;margin:0;padding:0;list-style:none}
 .steps li{counter-increment:s;background:var(--card);border-radius:14px;padding:12px 14px 12px 56px;position:relative;line-height:1.35}
 .steps li::before{content:counter(s);position:absolute;left:12px;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center}
@@ -70,7 +79,7 @@ h2{font-size:19px;font-weight:700;margin:26px 4px 12px;display:flex;justify-cont
 
 <header class="top">
   <div><small id="hoy"></small><h1>Hola, Juanma</h1></div>
-  <div style="display:grid;gap:8px;justify-items:end"><div class="sync" id="sync">Cargando…</div><button class="inst" data-act="menu">☰ Menú</button></div>
+  <div style="display:grid;gap:8px;justify-items:end"><div class="sync" id="sync">Cargando…</div><div style="display:flex;gap:8px"><button class="inst" id="instBtn" data-act="install">⬇ Instalar app</button><button class="inst" data-act="menu" aria-label="Menú">☰</button></div></div>
 </header>
 
 <main>
@@ -224,6 +233,7 @@ h2{font-size:19px;font-weight:700;margin:26px 4px 12px;display:flex;justify-cont
   <div class="sh-bg" data-act="close"></div>
   <div class="sh-box" role="dialog" aria-modal="true" id="shBox"></div>
 </div>
+<div id="instBar" hidden><img src="icon-192.png" alt=""><div><b>Instala Mis ventas</b><small>Tenla en tu pantalla como una app</small></div><button class="btn" data-act="install">Instalar</button><button class="x" data-act="hideBar" aria-label="Cerrar">✕</button></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -621,13 +631,40 @@ const A={
   }
 };
 let DEF=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEF=e});
-const standalone=()=>matchMedia('(display-mode: standalone)').matches;
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const barOff=()=>{try{return localStorage.getItem('jm_barOff')===today()}catch(e){return false}};
+function syncInst(){
+  const inApp=standalone();
+  $('instBtn').hidden=inApp;
+  $('instBar').hidden=inApp||!DEF||barOff();
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();DEF=e;syncInst()});
+addEventListener('appinstalled',()=>{DEF=null;syncInst();closeSheet();toast('¡Listo! Ya está en tu pantalla de inicio')});
+setTimeout(syncInst,0);
+A.hideBar=()=>{try{localStorage.setItem('jm_barOff',today())}catch(e){}$('instBar').hidden=true};
+A.howto=()=>{
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const chrome=/chrome|crios/i.test(navigator.userAgent)&&!/edg|opr|samsung/i.test(navigator.userAgent);
+  const steps=ios?[
+    'Abre esta página en <b>Safari</b>.',
+    'Toca el botón <span class="k">⬆</span> <b>Compartir</b> (abajo).',
+    'Elige <b>Agregar a inicio</b> y toca <b>Agregar</b>.'
+  ]:[
+    chrome?'Toca los <span class="k">⋮</span> tres puntos de Chrome (arriba a la derecha).':'Abre esta página en <b>Google Chrome</b> y toca los <span class="k">⋮</span> tres puntos.',
+    'Toca <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.',
+    'Toca <b>Instalar</b>. ¡Listo! Búscala con el ícono naranja.'
+  ];
+  openSheet(`<div class="sh-head"><button class="ib" data-act="close" aria-label="Cerrar">✕</button><h3>Instalar la app</h3></div>
+  <div class="sh-sc" style="text-align:left">
+  <div style="display:flex;gap:12px;align-items:center"><img src="icon-192.png" alt="" style="width:64px;height:64px;border-radius:16px"><div><b style="font-size:18px">Mis ventas</b><br><small style="color:var(--mut)">Queda en tu pantalla y abre sin internet</small></div></div>
+  ${steps.map((t,i)=>`<div class="bigstep"><span class="n">${i+1}</span><div>${t}</div></div>`).join('')}
+  <button class="btn wide" data-act="close">Entendido</button></div>`);
+};
 A.menu=()=>openSheet(`<div class="sh-head"><button class="ib" data-act="close" aria-label="Cerrar">✕</button><h3>Menú</h3></div>
 <div class="sh-sc">
 <div class="grp"><h4>Instalar en el celular</h4>
 ${standalone()?'<p style="margin:0">Ya la tienes instalada como app. 👍</p>':`
-${DEF?'<button class="btn wide" data-act="install">⬇ Instalar app ahora</button>':''}
+<button class="btn wide" data-act="install">⬇ Instalar app ahora</button>
 <ol class="steps"><li>Abre esta página en <b>Google Chrome</b>.</li><li>Toca el menú <b>⋮</b> (arriba a la derecha).</li><li>Elige <b>Instalar app</b> o <b>Agregar a la pantalla principal</b>.</li><li>Toca <b>Instalar</b>. Queda con su ícono como cualquier app.</li></ol>`}
 </div>
 <div class="grp"><h4>Copia de seguridad</h4>
@@ -636,7 +673,7 @@ ${DEF?'<button class="btn wide" data-act="install">⬇ Instalar app ahora</butto
 <label class="btn wide ghost" style="display:grid;place-items:center;cursor:pointer">Restaurar desde una copia<input type="file" accept=".json,application/json" id="impFile" hidden></label>
 </div>
 </div>`);
-A.install=async()=>{if(!DEF)return;DEF.prompt();try{const r=await DEF.userChoice;if(r.outcome==='accepted'){toast('¡App instalada!');closeSheet()}}catch(e){}DEF=null};
+A.install=async()=>{if(standalone())return toast('Ya la tienes instalada 👍');if(!DEF)return A.howto();const d=DEF;DEF=null;try{d.prompt();const r=await d.userChoice;if(r.outcome==='accepted'){toast('¡App instalada!');closeSheet()}else{DEF=d}}catch(e){A.howto()}syncInst()};
 A.exportar=()=>{
   const data={app:'mis-ventas-juanma',v:1,fecha:new Date().toISOString()};COLS.forEach(c=>data[c]=[...S.data[c]]);
   const b=new Blob([JSON.stringify(data)],{type:'application/json'});const a=document.createElement('a');
